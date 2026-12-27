@@ -21,6 +21,7 @@ import { HarborCircuitEnvironment } from './HarborCircuitEnvironment';
 import { RapierVehicle } from './RapierVehicle';
 import { RemotePlayerCars } from './RemotePlayerCars';
 import { AlpineGrandTourEnvironment } from './AlpineGrandTourEnvironment';
+import type { PlayerVisualSample } from './alpine/AlpineParticleSystem';
 import { OffRoadEnvironment } from './OffRoadEnvironment';
 import { GlbRaceEnvironment } from './GlbRaceEnvironment';
 import { getAtmosphere } from './atmosphere';
@@ -104,7 +105,17 @@ function PlayablePhysicsScene({
   const [racePhase, setRacePhase] = useState<RacePhase>('countdown');
   const [countdownTick, setCountdownTick] = useState(3);
   const aiProgressRef = useRef<AiRivalProgress[]>([]);
-  const playerSampleRef = useRef({ x: 0, z: 0, speedMs: 0 });
+  const playerSampleRef = useRef<PlayerVisualSample>({
+    x: 0,
+    y: 0,
+    z: 0,
+    yaw: 0,
+    speedMs: 0,
+    isDrifting: false,
+    isBoosting: false,
+    isBraking: false,
+    throttle: false,
+  });
   const playerBodyRef = useRef<RapierRigidBody | null>(null);
 
   const spec = VEHICLE_CATALOG.find((c) => c.id === selectedCarId) ?? VEHICLE_CATALOG[0];
@@ -213,10 +224,13 @@ function PlayablePhysicsScene({
               graphicsQuality={settings.graphicsQuality}
               shadowsEnabled={settings.shadowsEnabled}
               reflectionsEnabled={settings.reflectionsEnabled}
+              particlesEnabled={settings.particlesEnabled}
               weather={settings.environmentWeather}
               timeOfDay={settings.environmentTime}
               activeCheckpointIndex={effectiveCheckpoint}
               countdownTick={effectiveCountdown}
+              paused={isMultiplayer ? false : paused}
+              playerSampleRef={playerSampleRef}
             />
           ) : (
             <HarborCircuitEnvironment

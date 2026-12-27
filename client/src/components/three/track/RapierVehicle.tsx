@@ -41,6 +41,7 @@ import {
   VEHICLE_GRAVITY_ABS,
 } from '../../../engine/rapierVehicleMath';
 import type { AiRivalProgress } from './AiRivalCars';
+import type { PlayerVisualSample } from './alpine/AlpineParticleSystem';
 import { PreviewCarModel } from '../PreviewCarModel';
 import type { GameSettings } from '../../../state/useGameStore';
 
@@ -59,7 +60,7 @@ interface RapierVehicleProps {
   masterVolume: number;
   sfxVolume: number;
   aiProgressRef: MutableRefObject<AiRivalProgress[]>;
-  playerSampleRef: MutableRefObject<{ x: number; z: number; speedMs: number }>;
+  playerSampleRef: MutableRefObject<PlayerVisualSample>;
   collisionBodyRef: MutableRefObject<RapierRigidBody | null>;
   multiplayerRoom?: RoomPublicState | null;
   localPlayerId?: string | null;
@@ -673,9 +674,16 @@ export function RapierVehicle({
     scratch.pos.set(t.x, t.y, t.z);
     scratch.quat.set(r.x, r.y, r.z, r.w);
     scratch.forwardDir.set(0, 0, 1).applyQuaternion(scratch.quat).setY(0).normalize();
+    scratch.euler.setFromQuaternion(scratch.quat, 'YXZ');
     playerSampleRef.current.x = t.x;
+    playerSampleRef.current.y = t.y;
     playerSampleRef.current.z = t.z;
+    playerSampleRef.current.yaw = scratch.euler.y;
     playerSampleRef.current.speedMs = wheelSpeedRef.current;
+    playerSampleRef.current.isDrifting = isDriftingRef.current;
+    playerSampleRef.current.isBoosting = isBoostingRef.current;
+    playerSampleRef.current.isBraking = isBrakingRef.current;
+    playerSampleRef.current.throttle = effectiveInputRef.current.throttle;
     engineAudioAccumulator.current += delta;
     if (engineAudioAccumulator.current >= 0.045) {
       engineAudioAccumulator.current %= 0.045;
