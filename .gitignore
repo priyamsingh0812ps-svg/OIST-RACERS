@@ -1,0 +1,64 @@
+# =========================
+# NODE.JS DEPENDENCIES
+# =========================
+node_modules/
+**/node_modules/
+.pnp
+.pnp.js
+
+# =========================
+# BUILD FILES
+# =========================
+dist/
+**/dist/
+dist-ssr/
+build/
+**/build/
+*.local
+
+# =========================
+# ENVIRONMENT VARIABLES
+# =========================
+.env
+.env.*
+!.env.example
+
+# =========================
+# EDITOR & OS
+# =========================
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+.idea/
+
+# =========================
+# LOGS
+# =========================
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# =========================
+# ANDROID / GRADLE
+# =========================
+.gradle/
+**/.gradle/
+**/build/
+**/local.properties
+.externalNativeBuild/
+.cxx/
+
+# =========================
+# GENERATED ANDROID ASSETS
+# =========================
+client/android/app/src/main/assets/public/
+client/android/app/src/main/assets/capacitor.config.json
+client/android/app/src/main/assets/capacitor.plugins.json
+
+# =========================
+# TEMPORARY FILES
+# =========================
+.cache/
+.tmp/

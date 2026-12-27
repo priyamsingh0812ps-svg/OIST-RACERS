@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">OIST RACERS</string>
+    <string name="title_activity_main">OIST RACERS</string>
+    <string name="package_name">com.priyam.oistracers</string>
+    <string name="custom_url_scheme">com.priyam.oistracers</string>
+</resources>
