@@ -1,5 +1,4 @@
 import type { GameModeId } from '../types/game.js';
-import { MOSCOW_CIRCUIT_CONNECTORS_BASE, MOSCOW_CIRCUIT_CONTROL_POINTS_BASE } from './moscowCircuitRoute.js';
 
 export interface TrackPoint2D {
   x: number;
@@ -72,7 +71,6 @@ const OFF_ROADING_CONTROL_POINTS_BASE: [number, number, number][] = [
   [171.6, 0.823, 315.9], [120, 0.147, 320], [60, 0.126, 320],
 ];
 
-/** Extended Moscow route follows the mapped road network and joins its separated asphalt sections. */
 const ANGEL_VALLEY_CONTROL_POINTS_BASE: [number, number, number][] = [
   [-49.788, 0.273, 6.527], [-49.405, 0.204, 4.803], [-48.810, 0.154, 2.929],
   [-48.277, 0.075, 1.234], [-47.180, 0.015, 0.281], [-45.571, -0.081, 0.372],
@@ -179,7 +177,6 @@ export const TRACK_WORLD_SCALES = {
   'coastal-expressway': 3.0157128648845566,
   'alpine-grand-tour': 2.1497942561487124,
   'off-roading': 1.3376106421049139,
-  'moscow-circuit': 30,
   'angel-valley': 20,
 } as const;
 
@@ -193,10 +190,6 @@ export const HARBOR_CONTROL_POINTS = scaleTrackPoints(HARBOR_CONTROL_POINTS_BASE
 export const COASTAL_CONTROL_POINTS = scaleTrackPoints(COASTAL_CONTROL_POINTS_BASE, TRACK_WORLD_SCALES['coastal-expressway']);
 export const ALPINE_GRAND_TOUR_CONTROL_POINTS = scaleTrackPoints(ALPINE_GRAND_TOUR_CONTROL_POINTS_BASE, TRACK_WORLD_SCALES['alpine-grand-tour']);
 export const OFF_ROADING_CONTROL_POINTS = scaleTrackPoints(OFF_ROADING_CONTROL_POINTS_BASE, TRACK_WORLD_SCALES['off-roading']);
-export const MOSCOW_CIRCUIT_CONTROL_POINTS = scaleTrackPoints(MOSCOW_CIRCUIT_CONTROL_POINTS_BASE, TRACK_WORLD_SCALES['moscow-circuit']);
-export const MOSCOW_CIRCUIT_CONNECTORS = MOSCOW_CIRCUIT_CONNECTORS_BASE.map((connector) =>
-  scaleTrackPoints(connector, TRACK_WORLD_SCALES['moscow-circuit']) as [[number, number, number], [number, number, number]],
-);
 export const ANGEL_VALLEY_CONTROL_POINTS = scaleTrackPoints(ANGEL_VALLEY_CONTROL_POINTS_BASE, TRACK_WORLD_SCALES['angel-valley']);
 
 export const MULTIPLAYER_DRAG_DISTANCE_METERS = 380;
@@ -289,11 +282,9 @@ export function getServerTrackData(trackId: string): {
       ? COASTAL_CONTROL_POINTS
       : trackId === 'off-roading'
         ? OFF_ROADING_CONTROL_POINTS
-        : trackId === 'moscow-circuit'
-          ? MOSCOW_CIRCUIT_CONTROL_POINTS
-          : trackId === 'angel-valley'
-            ? ANGEL_VALLEY_CONTROL_POINTS
-            : HARBOR_CONTROL_POINTS;
+        : trackId === 'angel-valley'
+          ? ANGEL_VALLEY_CONTROL_POINTS
+          : HARBOR_CONTROL_POINTS;
   const rawSamples = sampleClosedTrack(pts, TRACK_SAMPLE_COUNT);
   const samples = trackId === 'off-roading' ? alignOffRoadingSamples(rawSamples) : rawSamples;
   const checkpointTs = trackId === 'off-roading'
@@ -336,20 +327,20 @@ export function getSharedStartingGridSlot(
     };
   }
 
-  const row = trackId === 'moscow-circuit' ? slotIndex : Math.floor(slotIndex / 2);
-  const col = trackId === 'moscow-circuit' ? 0 : slotIndex % 2;
-  const lapLength = trackId === 'moscow-circuit' || trackId === 'angel-valley'
+  const row = Math.floor(slotIndex / 2);
+  const col = slotIndex % 2;
+  const lapLength = trackId === 'angel-valley'
     ? Math.round(samples.reduce((length, sample, index) => {
         const next = samples[(index + 1) % samples.length];
         return length + Math.hypot(next.x - sample.x, next.y - sample.y, next.z - sample.z);
       }, 0))
     : TRACK_LAP_LENGTH_METERS;
-  const rowSpacing = trackId === 'moscow-circuit' ? 7 : trackId === 'angel-valley' ? 5 : 12;
-  const startT = trackId === 'angel-valley' ? ANGEL_VALLEY_START_T : trackId === 'moscow-circuit' ? 0 : 0.992;
+  const rowSpacing = trackId === 'angel-valley' ? 5 : 12;
+  const startT = trackId === 'angel-valley' ? ANGEL_VALLEY_START_T : 0.992;
   const t = (startT - row * (rowSpacing / lapLength) + 1) % 1;
   const idx = Math.floor(t * n) % n;
   let s = samples[idx];
-  if (trackId === 'angel-valley' || trackId === 'moscow-circuit') {
+  if (trackId === 'angel-valley') {
     // Place each grid row by route distance rather than spline parameter. The
     // GLB's road sections have uneven lengths, so a fixed t offset can land a
     // rear row beyond a bend or on the neighboring terrain.
@@ -380,7 +371,7 @@ export function getSharedStartingGridSlot(
   const horizontalLen = Math.hypot(s.tx, s.tz) || 1;
   const rx = -s.tz / horizontalLen;
   const rz = s.tx / horizontalLen;
-  const lateral = trackId === 'moscow-circuit' ? 0 : trackId === 'angel-valley' ? (col === 0 ? -1.05 : 1.05) : (col === 0 ? -3.6 : 3.6);
+  const lateral = trackId === 'angel-valley' ? (col === 0 ? -1.05 : 1.05) : (col === 0 ? -3.6 : 3.6);
 
   return {
     x: s.x + rx * lateral,

@@ -79,7 +79,7 @@ const reconnectSchema = z.object({
 });
 
 const settingsPatchSchema = z.object({
-  trackId: z.enum(['harbor-circuit', 'coastal-expressway', 'alpine-grand-tour', 'off-roading', 'moscow-circuit', 'angel-valley']).optional(),
+  trackId: z.enum(['harbor-circuit', 'coastal-expressway', 'alpine-grand-tour', 'off-roading', 'angel-valley']).optional(),
   modeId: z.enum(['solo', 'drag']).optional(),
   laps: z.number().int().min(1).max(10).optional(),
   maxPlayers: z.number().int().min(2).max(8).optional(),

@@ -101,8 +101,8 @@ export function AiRivalCars({
       if (grp) {
         const nearest = findNearestTrackPoint(
           rv.x, rv.z, dataset,
-          dataset.id === 'angel-valley' || dataset.id === 'moscow-circuit' ? rv.waypointIdx : undefined,
-          dataset.id === 'moscow-circuit' ? 8 : 48,
+          dataset.id === 'angel-valley' ? rv.waypointIdx : undefined,
+          48,
         );
         grp.position.set(rv.x, nearest.sample.position.y + 0.04, rv.z);
         grp.rotation.set(-Math.asin(nearest.sample.tangent.y), rv.yaw, 0);
@@ -245,8 +245,8 @@ export function AiRivalCars({
       if (grp) {
         const nearest = findNearestTrackPoint(
           rv.x, rv.z, dataset,
-          dataset.id === 'angel-valley' || dataset.id === 'moscow-circuit' ? rv.waypointIdx : undefined,
-          dataset.id === 'moscow-circuit' ? 8 : 48,
+          dataset.id === 'angel-valley' ? rv.waypointIdx : undefined,
+          48,
         );
         grp.position.set(rv.x, nearest.sample.position.y + 0.04, rv.z);
         grp.rotation.set(-Math.asin(nearest.sample.tangent.y), rv.yaw, 0);

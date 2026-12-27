@@ -10,9 +10,6 @@ export interface BoundaryColliderSegment {
 }
 
 const OFF_ROADING_ROAD_HALF_WIDTH_RAW = 8;
-// Material names from the Moscow GLB's asphalt primitives.
-const MOSCOW_ASPHALT_MATERIALS = new Set(['D_dibiao_7SnowD', 'D_dibiao_7', 'D_dibiao_14SnowD']);
-
 export interface OffRoadTrackConstraint {
   sampleIndex: number;
   x: number;
@@ -471,8 +468,6 @@ function serializeCollisionMeshes(scene: THREE.Object3D, trackId?: string): Coll
     // physical surfaces on the racing line.
     if (trackId === 'angel-valley' && !/^unit_\d{3}_sub_\d{3}_/.test(object.name)) return;
     const geometry = object.geometry;
-    if (trackId === 'moscow-circuit' && !Array.isArray(object.material) &&
-      !MOSCOW_ASPHALT_MATERIALS.has(object.material.name)) return;
     const position = geometry.getAttribute('position');
     if (!position) return;
     const positions = new Float32Array(position.count * 3);
@@ -484,12 +479,9 @@ function serializeCollisionMeshes(scene: THREE.Object3D, trackId?: string): Coll
     const sourceIndices = geometry.getIndex();
     const indices = sourceIndices ? Uint32Array.from({ length: sourceIndices.count }, (_, i) => sourceIndices.getX(i)) : null;
     const groups = geometry.groups.length
-      ? geometry.groups.filter(({ materialIndex }: { materialIndex?: number }) => trackId !== 'moscow-circuit' || !Array.isArray(object.material) ||
-        MOSCOW_ASPHALT_MATERIALS.has(object.material[materialIndex ?? 0]?.name ?? ''))
+      ? geometry.groups
         .map(({ start, count }: { start: number; count: number }) => ({ start, count }))
-      : trackId === 'moscow-circuit' && Array.isArray(object.material) &&
-        !MOSCOW_ASPHALT_MATERIALS.has(object.material[0]?.name ?? '')
-        ? [] : [{ start: 0, count: sourceIndices?.count ?? position.count }];
+      : [{ start: 0, count: sourceIndices?.count ?? position.count }];
     if (!groups.length) return;
     meshes.push({ positions, indices, groups, matrixWorld: object.matrixWorld.toArray() });
   });
@@ -663,9 +655,8 @@ function sampleRoadSurfaceHeights(
   // Smooth over any sparse mesh sampling misses so boundary sections remain
   // continuous in elevation instead of snapping back to spline height.
   const validIndices = Array.from(found.entries()).filter(([, isFound]) => isFound).map(([index]) => index);
-  // Moscow's route includes ramps linking separate road levels. Keep the
   // traced route elevation in gaps so the generated paving follows the ramp.
-  if (dataset.id !== 'moscow-circuit' && validIndices.length > 0 && validIndices.length < heights.length) {
+  if (validIndices.length > 0 && validIndices.length < heights.length) {
     for (let i = 0; i < heights.length; i++) {
       if (found[i]) continue;
       let before = validIndices[0];

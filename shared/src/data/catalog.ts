@@ -169,17 +169,6 @@ export const TRACK_CATALOG: TrackDefinition[] = [
       'A technical off-road loop through the Tahiti dirt track, with a westbound upper straight, mountain bends and a flowing eastern section. Track asset by amogusstrikesback2, licensed CC-BY 4.0.',
   },
   {
-    id: 'moscow-circuit',
-    name: 'Moscow Winter Circuit',
-    district: 'Moscow Winter Circuit',
-    lengthKm: 2.49,
-    surface: 'Snowside Circuit Asphalt',
-    difficulty: 'Pro',
-    timeOfDay: 'Golden Sunset',
-    supportedModes: ['solo', 'multiplayer', 'time-trial', 'drift'],
-    description: 'A connected winter circuit following the Moscow map’s western, southern, eastern and central roads.',
-  },
-  {
     id: 'angel-valley',
     name: 'Angel Valley Run',
     district: 'Angel Valley',

@@ -341,7 +341,7 @@ export function RacePreviewScreen() {
         onRaceFinish={handleRaceFinish}
       />
 
-      <div className="animate-screen-in relative z-10 flex h-[calc(100vh-80px)] flex-col justify-between px-4 pb-5 md:px-8 pointer-events-none">
+      <div className="animate-screen-in relative z-10 flex h-dvh flex-col justify-between px-4 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-5 md:px-8 pointer-events-none">
         {/* Top Mode-Aware Race Telemetry Bar */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="pointer-events-auto glass-panel-bright rounded-xl px-4 py-3 space-y-1">

@@ -131,7 +131,7 @@ describe('OIST RACERS Frontend & UI', () => {
     expect(screen.getByText(/Custom Workshop/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Start Racing/i }));
-    expect(screen.getAllByText(/OIST Harbor Bay Circuit/i).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/OIST Harbor Bay Circuit/i)).length).toBeGreaterThan(0);
     expect(await screen.findByText(/^KM\/H$/i)).toBeInTheDocument();
   });
 
@@ -665,5 +665,42 @@ describe('OIST RACERS Frontend & UI', () => {
     expect(screen.getByText(/Street Debut/i)).toBeInTheDocument();
     expect(screen.getByText(/Crew & Friends/i)).toBeInTheDocument();
     expect(screen.getByText(/Recent Sanctioned Race History/i)).toBeInTheDocument();
+  });
+
+  it('hides lobby TopHudBar elements during active race-preview and restores them on exit', async () => {
+    act(() => {
+      useGameStore.setState({ authUserId: null, driverName: 'OIST_Racer_01' });
+    });
+    render(<App />);
+
+    // Lobby HUD elements are visible on Main Menu
+    expect(screen.getByText(/Active Ride/i)).toBeInTheDocument();
+    expect(screen.getByTitle(/Toggle Ambient Showroom Synth/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Sign In \/ Profile/i })).toBeInTheDocument();
+
+    // Enter active race
+    act(() => {
+      useGameStore.getState().navigate('race-preview');
+    });
+
+    // Wait for lazy RacePreviewScreen to render racing HUD
+    expect(await screen.findByRole('button', { name: /Cam:/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Restart \(R\)/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Pause/i })).toBeInTheDocument();
+
+    // Lobby-only TopHudBar elements must be completely unmounted
+    expect(screen.queryByText(/Active Ride/i)).toBeNull();
+    expect(screen.queryByTitle(/Toggle Ambient Showroom Synth/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Sign In \/ Profile/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Menu$/i })).toBeNull();
+
+    // Exit race back to Main Menu
+    act(() => {
+      useGameStore.getState().navigate('menu');
+    });
+
+    expect(screen.getByText(/Active Ride/i)).toBeInTheDocument();
+    expect(screen.getByTitle(/Toggle Ambient Showroom Synth/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Sign In \/ Profile/i })).toBeInTheDocument();
   });
 });

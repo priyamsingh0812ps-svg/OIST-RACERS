@@ -193,10 +193,10 @@ function PlayablePhysicsScene({
 
       <Suspense fallback={null}>
         <Physics gravity={[0, -VEHICLE_GRAVITY_ABS, 0]} timeStep={1 / 60} paused={isMultiplayer ? false : paused}>
-          {dataset.id === 'moscow-circuit' || dataset.id === 'angel-valley' ? (
+          {dataset.id === 'angel-valley' ? (
             <GlbRaceEnvironment
               dataset={dataset}
-              assetUrl={dataset.id === 'moscow-circuit' ? '/maps/sports_car_racing_moscow.glb' : '/maps/burnout_revenge_angel_valley_track.glb'}
+              assetUrl={'/maps/burnout_revenge_angel_valley_track.glb'}
               activeCheckpointIndex={effectiveCheckpoint}
               countdownTick={effectiveCountdown}
             />

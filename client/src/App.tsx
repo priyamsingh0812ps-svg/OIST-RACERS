@@ -143,7 +143,9 @@ export function App() {
           <div className="bg-hud-grid pointer-events-none fixed inset-0 z-0 opacity-60" />
         )}
 
-        <TopHudBar title={meta.title} subtitle={meta.subtitle} />
+        {currentScreen !== 'race-preview' && (
+          <TopHudBar title={meta.title} subtitle={meta.subtitle} />
+        )}
 
         <main>
           <Suspense

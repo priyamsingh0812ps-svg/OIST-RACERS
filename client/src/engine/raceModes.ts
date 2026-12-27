@@ -268,24 +268,22 @@ export function getStartingGridSlot(
   }
 
   // Staggered 2-wide grid behind Start/Finish line (supports 6+ cars cleanly)
-  const row = dataset.id === 'moscow-circuit' ? slotIndex : Math.floor(slotIndex / 2);
-  const col = dataset.id === 'moscow-circuit' ? 0 : slotIndex % 2;
+  const row = Math.floor(slotIndex / 2);
+  const col = slotIndex % 2;
   // OFF ROADING is a geometry-derived 5 km spline; space its grid by distance
   // (5 m per row) so all six Angel Valley cars fit on the measured straight.
   const rowSpacingT = dataset.id === 'off-roading'
     ? 12 / dataset.totalLengthMeters
-    : dataset.id === 'moscow-circuit'
-      ? 7 / dataset.totalLengthMeters
       : dataset.id === 'angel-valley'
         ? 5 / dataset.totalLengthMeters
     : 0.0085;
-  const startT = dataset.id === 'angel-valley' ? ANGEL_VALLEY_START_T : dataset.id === 'moscow-circuit' ? 0 : 0.992;
+  const startT = dataset.id === 'angel-valley' ? ANGEL_VALLEY_START_T : 0.992;
   const t = (startT - row * rowSpacingT + 1) % 1;
   let sample = dataset.samples[Math.floor(t * dataset.samples.length) % dataset.samples.length];
-  if (dataset.id === 'angel-valley' || dataset.id === 'moscow-circuit') {
+  if (dataset.id === 'angel-valley') {
     // The authored GLB road sections have uneven lengths. Place the back rows
     // by accumulated route distance so the complete grid follows the asphalt.
-    let remaining = row * (dataset.id === 'moscow-circuit' ? 7 : 5);
+    let remaining = row * (5);
     let currentIndex = Math.floor(startT * dataset.samples.length) % dataset.samples.length;
     const count = dataset.samples.length;
     while (remaining > 0) {
@@ -309,7 +307,7 @@ export function getStartingGridSlot(
   const base = sample.position;
   const tan = sample.tangent.clone().setY(0).normalize();
   const right = { x: -tan.z, z: tan.x };
-  const lateral = dataset.id === 'moscow-circuit' ? 0 : dataset.id === 'angel-valley' ? (col === 0 ? -1.05 : 1.05) : (col === 0 ? -3.6 : 3.6);
+  const lateral = dataset.id === 'angel-valley' ? (col === 0 ? -1.05 : 1.05) : (col === 0 ? -3.6 : 3.6);
 
   return {
     position: [base.x + right.x * lateral, base.y + 0.04, base.z + right.z * lateral],
@@ -513,7 +511,7 @@ export function stepRaceModeState(
               subheadline:
                 state.modeId === 'time-trial'
                   ? `Best Lap ${((state.bestLapMs ?? lapMs) / 1000).toFixed(2)}s`
-                    : `${state.totalLaps} Laps • ${dataset.id === 'coastal-expressway' ? 'Neon Coastline Expressway' : dataset.id === 'alpine-grand-tour' ? 'Priyam Grand Tour' : dataset.id === 'off-roading' ? 'OFF ROADING' : dataset.id === 'moscow-circuit' ? 'Moscow Winter Circuit' : dataset.id === 'angel-valley' ? 'Angel Valley Run' : 'OIST Harbor Bay Circuit'}`,
+                    : `${state.totalLaps} Laps • ${dataset.id === 'coastal-expressway' ? 'Neon Coastline Expressway' : dataset.id === 'alpine-grand-tour' ? 'Priyam Grand Tour' : dataset.id === 'off-roading' ? 'OFF ROADING' : dataset.id === 'angel-valley' ? 'Angel Valley Run' : 'OIST Harbor Bay Circuit'}`,
               position: state.position,
               totalRacers: state.totalRacers,
               totalTimeMs: Math.round(state.raceTimeMs),

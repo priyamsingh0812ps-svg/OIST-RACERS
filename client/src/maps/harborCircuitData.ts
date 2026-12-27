@@ -3,7 +3,6 @@ import {
   ALPINE_GRAND_TOUR_CONTROL_POINTS,
   COASTAL_CONTROL_POINTS,
   HARBOR_CONTROL_POINTS,
-  MOSCOW_CIRCUIT_CONTROL_POINTS,
   ANGEL_VALLEY_CONTROL_POINTS,
   ANGEL_VALLEY_CHECKPOINT_T,
   ANGEL_VALLEY_START_T,
@@ -101,7 +100,7 @@ function buildDataset(
   checkpointTs?: number[],
   roadHalfWidth?: number,
 ): TrackDataset {
-  const hasElevation = id === 'alpine-grand-tour' || id === 'off-roading' || id === 'moscow-circuit' || id === 'angel-valley';
+  const hasElevation = id === 'alpine-grand-tour' || id === 'off-roading' || id === 'angel-valley';
   const vectors = controlPoints.map(([x, y, z]) => new THREE.Vector3(x, y, z));
   const curve = new THREE.CatmullRomCurve3(vectors, true, 'catmullrom', 0.5);
   if (id === 'off-roading') curve.arcLengthDivisions = TRACK_SAMPLES;
@@ -391,20 +390,6 @@ export const OFF_ROADING: TrackDataset = buildDataset(
   OFF_ROADING_CHECKPOINT_T
 );
 
-export const MOSCOW_CIRCUIT: TrackDataset = buildDataset(
-  'moscow-circuit',
-  MOSCOW_CIRCUIT_CONTROL_POINTS,
-  19473,
-  {
-    skyColor: '#91a6b2', fogColor: '#b8c0c2', horizonColor: '#e4e3df', neonAccent: '#73c9ff',
-    zenithColor: '#526875', groundColor: '#808584', mountainLow: '#747877', mountainHigh: '#bfc2bf',
-    sunColor: '#fff1d8', hemiSky: '#dce8ef', hemiGround: '#4e5557', fogNear: 120, fogFar: 650,
-  },
-  TRACK_WORLD_SCALES['moscow-circuit'],
-  undefined,
-  4.5,
-);
-
 export const ANGEL_VALLEY: TrackDataset = buildDataset(
   'angel-valley',
   ANGEL_VALLEY_CONTROL_POINTS,
@@ -420,7 +405,6 @@ export const ANGEL_VALLEY: TrackDataset = buildDataset(
 );
 
 export function getTrackDataset(trackId: string): TrackDataset {
-  if (trackId === 'moscow-circuit') return MOSCOW_CIRCUIT;
   if (trackId === 'angel-valley') return ANGEL_VALLEY;
   if (trackId === 'off-roading') return OFF_ROADING;
   if (trackId === 'alpine-grand-tour') return ALPINE_GRAND_TOUR;

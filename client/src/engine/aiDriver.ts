@@ -106,15 +106,11 @@ export function createAiGridRoster(
       speedMs: 0,
       steerAngle: 0,
       isBraking: false,
-      // The GLB's mapped roads are narrow, so seed Moscow rivals in two
-      // staggered lanes instead of sending every car down the centerline.
       preferredLaneOffset: modeId === 'drag'
         ? 3.4
         : dataset.id === 'off-roading'
           ? 0
-          : dataset.id === 'moscow-circuit'
-            ? (idx % 2 === 0 ? -0.9 : 0.9)
-            : profile.lane,
+          : profile.lane,
       avoidanceOffset: 0,
       waypointIdx: nearest.sampleIndex,
       splineT: nearest.sample.t,
@@ -135,7 +131,7 @@ export function createAiGridRoster(
  */
 export function constrainAiRacerToTrack(ai: AiRacerState, dataset: TrackDataset): boolean {
   const procedural = dataset.id === 'harbor-circuit' || dataset.id === 'coastal-expressway';
-  if (!procedural && dataset.id !== 'angel-valley' && dataset.id !== 'moscow-circuit') return false;
+  if (!procedural && dataset.id !== 'angel-valley') return false;
   const boundaryWidth = procedural ? HALF_ROAD_WIDTH : dataset.roadHalfWidth;
   if (boundaryWidth === undefined) return false;
   let corrected = false;
@@ -150,9 +146,9 @@ export function constrainAiRacerToTrack(ai: AiRacerState, dataset: TrackDataset)
       1.62,
       0,
       ai.waypointIdx,
-      dataset.id === 'moscow-circuit' ? 8 : 4,
+      4,
       boundaryWidth,
-      dataset.id === 'moscow-circuit' ? 0.35 : 0.65,
+      procedural ? 0.35 : 0.65,
     );
     ai.waypointIdx = constraint.sampleIndex;
     ai.splineT = dataset.samples[constraint.sampleIndex].t;
@@ -197,18 +193,15 @@ export function stepAiRacer(
   const carSpec = VEHICLE_CATALOG[ai.carIdx];
 
   // 1. Locate current nearest waypoint along track
-  const isMoscow = dataset.id === 'moscow-circuit';
   const isProcedural = dataset.id === 'harbor-circuit' || dataset.id === 'coastal-expressway';
-  const waypointHint = dataset.id === 'off-roading' || dataset.id === 'angel-valley' || isMoscow || isProcedural ? ai.waypointIdx : undefined;
-  // Moscow's return lanes run beside the outbound lanes. A global nearest
-  // search can jump to the opposite leg at a junction.
-  const nearest = findNearestTrackPoint(ai.x, ai.z, dataset, waypointHint, isMoscow ? 8 : 48);
+  const waypointHint = dataset.id === 'off-roading' || dataset.id === 'angel-valley' || isProcedural ? ai.waypointIdx : undefined;
+  const nearest = findNearestTrackPoint(ai.x, ai.z, dataset, waypointHint, 48);
   ai.waypointIdx = nearest.sampleIndex;
   ai.splineT = nearest.sample.t;
 
   // 2. Analyze upcoming corner curvature ahead (next 8..24 samples)
   let maxCurvature = 0;
-  for (let offset = isMoscow ? 0 : 6; offset <= (isMoscow ? 5 : 24); offset++) {
+  for (let offset = 6; offset <= (24); offset++) {
     const sample = dataset.samples[(ai.waypointIdx + offset) % TRACK_SAMPLES];
     if (sample.curvature > maxCurvature) {
       maxCurvature = sample.curvature;
@@ -225,15 +218,6 @@ export function stepAiRacer(
       ? baseTopSpeedMs * 1.05
       : Math.max(24, baseTopSpeedMs * (1 - cornerPenalty));
   if (dataset.id === 'off-roading' && modeId !== 'drag') targetSpeedMs *= 0.4;
-  if (isMoscow && modeId !== 'drag') {
-    const spacing = dataset.totalLengthMeters / dataset.samples.length;
-    const curvaturePerMeter = maxCurvature / Math.max(2 * spacing, 0.01);
-    targetSpeedMs = Math.min(targetSpeedMs, Math.max(2, Math.min(
-      Math.sqrt(6 / Math.max(curvaturePerMeter, 0.0001)),
-      2.2 / Math.max(curvaturePerMeter, 0.0001),
-    )));
-  }
-
   // 3. Basic collision avoidance against player and other AI vehicles
   const fwdX = Math.sin(ai.yaw);
   const fwdZ = Math.cos(ai.yaw);
@@ -252,19 +236,17 @@ export function stepAiRacer(
     const latProj = dx * rightX + dz * rightZ;
 
     // Car ahead in our path
-    if (fwdProj > 0.5 && fwdProj < 19 && Math.abs(latProj) < (isMoscow ? 1.45 : 3.6)) {
+    if (fwdProj > 0.5 && fwdProj < 19 && Math.abs(latProj) < (3.6)) {
       const dodgeSide = latProj >= 0 ? -4.2 : 4.2;
-      desiredAvoid = isMoscow ? Math.sign(dodgeSide) * 0.9 : dodgeSide * profile.avoidanceStrength;
+      desiredAvoid = dodgeSide * profile.avoidanceStrength;
       if (fwdProj < 9.5) {
-        targetSpeedMs = Math.min(targetSpeedMs, isMoscow
-          ? Math.max(0, (fwdProj - 4.5) * 1.6)
-          : Math.max(16, other.speedMs * 0.86));
+        targetSpeedMs = Math.min(targetSpeedMs, Math.max(16, other.speedMs * 0.86));
       }
     }
 
     // Soft side-by-side separation if very close
     const dist = Math.sqrt(distSq);
-    if (dist < 3.1 && !isMoscow) {
+    if (dist < 3.1) {
       const push = (3.1 - dist) * 0.6;
       ai.x -= (dx / dist) * push;
       ai.z -= (dz / dist) * push;
@@ -285,10 +267,10 @@ export function stepAiRacer(
   const accelRate = (17 + (carSpec.baseStats.acceleration / 100) * 14) * profile.accelMultiplier;
   const brakeRate = 34 * profile.cornerConfidence;
 
-  if (ai.speedMs < targetSpeedMs - (isMoscow ? 0.1 : 1.2)) {
+  if (ai.speedMs < targetSpeedMs - (1.2)) {
     ai.speedMs = Math.min(targetSpeedMs, ai.speedMs + accelRate * clampedDt);
     ai.isBraking = false;
-  } else if (ai.speedMs > targetSpeedMs + (isMoscow ? 0.1 : 2.2)) {
+  } else if (ai.speedMs > targetSpeedMs + (2.2)) {
     ai.speedMs = Math.max(targetSpeedMs, ai.speedMs - brakeRate * clampedDt);
     ai.isBraking = true;
   } else {
@@ -300,7 +282,7 @@ export function stepAiRacer(
     ? 4
     : dataset.id === 'off-roading'
       ? Math.round(3 + (ai.speedMs / 80) * 4)
-      : isMoscow ? 2 : Math.round(5 + (ai.speedMs / 80) * 6);
+      : Math.round(5 + (ai.speedMs / 80) * 6);
   const targetSample = dataset.samples[(ai.waypointIdx + lookaheadSteps) % TRACK_SAMPLES];
   const targetX = targetSample.position.x + targetSample.right.x * effectiveLane;
   const targetZ = targetSample.position.z + targetSample.right.z * effectiveLane;
@@ -311,13 +293,7 @@ export function stepAiRacer(
   const desiredSteer = Math.max(-0.52, Math.min(0.52, yawErr * 1.45));
   ai.steerAngle += (desiredSteer - ai.steerAngle) * Math.min(1, clampedDt * 9);
 
-  // Keep steering authority at low speed on Moscow's tight GLB turns; the
-  // default speed-scaled authority otherwise leaves AI stuck at hairpins.
-  const speedFactor = isMoscow
-    ? Math.max(0.55, Math.min(1, Math.abs(ai.speedMs) / 10))
-    : Math.min(1, Math.abs(ai.speedMs) / 10);
-  const turnAuthority = (isMoscow ? 5.5 : 2.45) * profile.cornerConfidence;
-  ai.yaw = normalizeAngle(ai.yaw + ai.steerAngle * speedFactor * turnAuthority * clampedDt);
+  ai.yaw = normalizeAngle(ai.yaw + ai.steerAngle * Math.min(1, Math.abs(ai.speedMs) / 10) * (2.45 * profile.cornerConfidence) * clampedDt);
 
   // 6. Integrate position & keep inside track barriers
   ai.x += Math.sin(ai.yaw) * ai.speedMs * clampedDt;
@@ -326,10 +302,10 @@ export function stepAiRacer(
     ai.dragDistanceMeters += Math.max(0, ai.speedMs) * clampedDt;
   }
 
-  if (dataset.id === 'angel-valley' || isMoscow || isProcedural) {
+  if (dataset.id === 'angel-valley' || isProcedural) {
     constrainAiRacerToTrack(ai, dataset);
   } else {
-    const postNearest = findNearestTrackPoint(ai.x, ai.z, dataset, dataset.id === 'off-roading' || isMoscow ? ai.waypointIdx : undefined, isMoscow ? 8 : 48);
+    const postNearest = findNearestTrackPoint(ai.x, ai.z, dataset, dataset.id === 'off-roading' ? ai.waypointIdx : undefined, 48);
     const barrierLimit = dataset.roadHalfWidth !== undefined
       ? Math.max(0.45, dataset.roadHalfWidth - 1.45)
       : BARRIER_OFFSET - 1.45;

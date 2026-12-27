@@ -1,54 +1,10 @@
 import { useEffect, useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { CuboidCollider, RigidBody, TrimeshCollider } from '@react-three/rapier';
-import { BufferGeometry, Float32BufferAttribute, Uint32BufferAttribute } from 'three';
-import { MOSCOW_CIRCUIT_CONNECTORS } from '@oist-racers/shared';
-import { createMoscowRoadExtensionGeometry } from '../../../engine/moscowRoadExtension';
-import { moscowRoadColliderGroups } from '../../../engine/moscowRoadLayers';
 import type { TrackDataset } from '../../../maps/harborCircuitData';
 import { createOffRoadBoundarySegments, loadRoadCollision, readRoadCollision } from '../../../engine/offRoadCollision';
 import { OffRoadStaticVisuals } from './OffRoadStaticVisuals';
 import { useGameStore } from '../../../state/useGameStore';
-
-function createMoscowConnectorGeometry(halfWidth: number) {
-  const positions: number[] = [];
-  const indices: number[] = [];
-
-  MOSCOW_CIRCUIT_CONNECTORS.forEach(([start, end]) => {
-    const dx = end[0] - start[0];
-    const dz = end[2] - start[2];
-    const length = Math.hypot(dx, dz);
-    const steps = Math.max(2, Math.ceil(length / 2.5));
-    const normalX = dz / length;
-    const normalZ = -dx / length;
-    const firstVertex = positions.length / 3;
-
-    for (let step = 0; step <= steps; step++) {
-      const t = step / steps;
-      const x = start[0] + dx * t;
-      const y = start[1] + (end[1] - start[1]) * t + 0.015;
-      const z = start[2] + dz * t;
-      positions.push(
-        x + normalX * halfWidth, y, z + normalZ * halfWidth,
-        x - normalX * halfWidth, y, z - normalZ * halfWidth,
-      );
-      if (step < steps) {
-        const left = firstVertex + step * 2;
-        const right = left + 1;
-        const nextLeft = left + 2;
-        const nextRight = left + 3;
-        indices.push(left, right, nextLeft, right, nextRight, nextLeft);
-      }
-    }
-  });
-
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.setIndex(new Uint32BufferAttribute(indices, 1));
-  geometry.computeVertexNormals();
-  geometry.computeBoundingSphere();
-  return { geometry, positions: new Float32Array(positions), indices: new Uint32Array(indices) };
-}
 
 interface GlbRaceEnvironmentProps {
   dataset: TrackDataset;
@@ -64,7 +20,7 @@ export function GlbRaceEnvironment({ dataset, assetUrl, activeCheckpointIndex, c
   const scale = dataset.worldScale;
   const collisionOptions = useMemo(() => ({
     corridorRadiusWorld: (dataset.roadHalfWidth ?? 5) + 1.5,
-    heightToleranceWorld: dataset.id === 'moscow-circuit' ? 0.45 : 3.5,
+    heightToleranceWorld: 3.5,
   }), [dataset.id, dataset.roadHalfWidth]);
   const collisionResource = useMemo(
     () => loadRoadCollision(scene, dataset, scale, collisionOptions),
@@ -76,20 +32,8 @@ export function GlbRaceEnvironment({ dataset, assetUrl, activeCheckpointIndex, c
   }, [collision, dataset.id]);
 
   const boundaries = useMemo(
-    () => dataset.id === 'moscow-circuit'
-      ? []
-      : createOffRoadBoundarySegments(dataset, 7, collision.roadSurfaceHeights, dataset.roadHalfWidth),
+    () => createOffRoadBoundarySegments(dataset, 7, collision.roadSurfaceHeights, dataset.roadHalfWidth),
     [dataset, collision.roadSurfaceHeights],
-  );
-  const moscowRoadExtensions = useMemo(
-    () => dataset.id === 'moscow-circuit'
-      ? createMoscowRoadExtensionGeometry(dataset, collision.roadSurfaceHeights, 2.45, dataset.roadHalfWidth ?? 4.5, collision.roadSurfaceCoverage)
-      : null,
-    [dataset, collision.roadSurfaceHeights, collision.roadSurfaceCoverage],
-  );
-  const moscowConnectors = useMemo(
-    () => dataset.id === 'moscow-circuit' ? createMoscowConnectorGeometry(dataset.roadHalfWidth ?? 2.6) : null,
-    [dataset.id, dataset.roadHalfWidth],
   );
 
   return (
@@ -100,33 +44,7 @@ export function GlbRaceEnvironment({ dataset, assetUrl, activeCheckpointIndex, c
       <group scale={scale}>
         <OffRoadStaticVisuals source={scene} worldScale={scale} />
       </group>
-      {moscowConnectors && (
-        <mesh geometry={moscowConnectors.geometry} receiveShadow>
-          <meshStandardMaterial color="#55595a" roughness={0.96} metalness={0.02} />
-        </mesh>
-      )}
-      {moscowRoadExtensions && (
-        <>
-          <mesh geometry={moscowRoadExtensions.geometry} receiveShadow>
-            <meshStandardMaterial color="#55595a" roughness={0.96} metalness={0.02} />
-          </mesh>
-          <RigidBody type="fixed" colliders={false} friction={0.92} restitution={0}>
-            {moscowRoadExtensions.collisionLayers.map((layer) => (
-              <TrimeshCollider
-                key={layer.color}
-                args={[layer.positions, layer.indices]}
-                collisionGroups={moscowRoadColliderGroups(layer.color)}
-                friction={0.92}
-                restitution={0}
-              />
-            ))}
-          </RigidBody>
-        </>
-      )}
-      {/* Moscow's authored decks overlap its connecting ramps. The generated
-          surface follows the route through those transitions and supplies the
-          complete road collider without introducing deck edges in the lane. */}
-      {dataset.id !== 'moscow-circuit' && collision.indices.length > 0 && (
+      {collision.indices.length > 0 && (
         <RigidBody type="fixed" colliders={false} friction={0.92} restitution={0}>
           <TrimeshCollider args={[collision.positions, collision.indices]} friction={0.92} restitution={0} />
         </RigidBody>

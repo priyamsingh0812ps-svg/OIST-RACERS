@@ -6,7 +6,6 @@ import {
   useAfterPhysicsStep,
   useBeforePhysicsStep,
   useRapier,
-  type RapierCollider,
   type RapierRigidBody,
 } from '@react-three/rapier';
 import * as THREE from 'three';
@@ -22,7 +21,6 @@ import {
   applyOffRoadBoundaryConstraint,
   applyPredictedOffRoadBoundaryConstraint,
 } from '../../../engine/offRoadCollision';
-import { getMoscowRoadLayerPlan, moscowVehicleCollisionGroups } from '../../../engine/moscowRoadLayers';
 import { audioEngine } from '../../../engine/audioEngine';
 import { multiplayerClient } from '../../../network/multiplayerClient';
 import { createNeutralDrivingInput, mergeDrivingInputs, type DrivingInputState, type TelemetrySnapshot, type TrackCameraMode, type VehicleInputAction } from '../../../engine/drivingController';
@@ -112,8 +110,6 @@ export function RapierVehicle({
   const { camera } = useThree();
 
   const bodyRef = useRef<RapierRigidBody | null>(null);
-  const colliderRef = useRef<RapierCollider | null>(null);
-  const roadGroupsRef = useRef(0);
   const offRoadSampleHintRef = useRef(Math.floor(0.985 * dataset.samples.length));
   const inputRef = useRef<DrivingInputState>({
     throttle: false,
@@ -201,16 +197,6 @@ export function RapierVehicle({
   // Keep the whole vehicle on the procedural asphalt, inside the barrier boxes.
   const isProceduralCircuit = dataset.id === 'harbor-circuit' || dataset.id === 'coastal-expressway';
   const boundaryWidth = isProceduralCircuit ? HALF_ROAD_WIDTH : dataset.roadHalfWidth;
-  const moscowPlan = useMemo(
-    () => dataset.id === 'moscow-circuit' ? getMoscowRoadLayerPlan(dataset) : null,
-    [dataset],
-  );
-  const initialRoadGroups = useMemo(() => {
-    if (!moscowPlan) return undefined;
-    const index = findNearestTrackPoint(initialGrid.position[0], initialGrid.position[2], dataset).sampleIndex;
-    return moscowVehicleCollisionGroups(moscowPlan, index);
-  }, [moscowPlan, initialGrid, dataset]);
-
   useEffect(() => () => audioEngine.stopVehicleEngine(), []);
 
   const startQuatArray = useMemo(() => {
@@ -224,7 +210,6 @@ export function RapierVehicle({
   // Reset vehicle & race state on Restart Race, track change, or mode change
   useEffect(() => {
     const grid = getStartingGridSlot(playerSlot, modeId, dataset);
-    roadGroupsRef.current = 0;
     if (dataset.id === 'off-roading' || boundaryWidth !== undefined) {
       offRoadSampleHintRef.current = findNearestTrackPoint(
         grid.position[0], grid.position[2], dataset
@@ -372,14 +357,6 @@ export function RapierVehicle({
         );
       }
     }
-    if (moscowPlan && colliderRef.current) {
-      const groups = moscowVehicleCollisionGroups(moscowPlan, offRoadSampleHintRef.current);
-      if (groups !== roadGroupsRef.current) {
-        colliderRef.current.setCollisionGroups(groups);
-        roadGroupsRef.current = groups;
-      }
-    }
-
     // Clear accumulated forces/torques from previous physics step (Rapier persists user forces)
     body.resetForces(true);
     body.resetTorques(true);
@@ -501,7 +478,7 @@ export function RapierVehicle({
         rayMax,
         false,
         rapier.QueryFilterFlags.EXCLUDE_DYNAMIC | rapier.QueryFilterFlags.EXCLUDE_SENSORS,
-        moscowPlan ? (roadGroupsRef.current || initialRoadGroups) : undefined,
+        undefined,
         undefined,
         body
       );
@@ -913,8 +890,7 @@ export function RapierVehicle({
       }}
     >
       <CuboidCollider
-        ref={colliderRef}
-        collisionGroups={initialRoadGroups ?? (dataset.id === 'alpine-grand-tour' ? 0xffffffff : undefined)}
+        collisionGroups={dataset.id === 'alpine-grand-tour' ? 0xffffffff : undefined}
         args={[0.78, 0.2, 1.62]}
         position={[0, 0.5, 0]}
         friction={0.04}

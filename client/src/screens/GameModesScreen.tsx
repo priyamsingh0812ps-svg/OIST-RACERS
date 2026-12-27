@@ -49,12 +49,11 @@ export function GameModesScreen() {
   // Load OFF ROADING only after the player selects it, while they configure the
   // event. The dynamic import keeps the map loader out of the initial menu bundle.
   useEffect(() => {
-    if (!['off-roading', 'moscow-circuit', 'angel-valley'].includes(selectedTrackId)) return;
+    if (!['off-roading', 'angel-valley'].includes(selectedTrackId)) return;
     let cancelled = false;
     const preload = selectedTrackId === 'off-roading'
       ? import('../components/three/track/offRoadMapPreload').then(({ preloadOffRoadMap }) => preloadOffRoadMap)
-      : import('../components/three/track/glbMapPreload').then(({ preloadMoscowMap, preloadAngelValleyMap }) =>
-          selectedTrackId === 'moscow-circuit' ? preloadMoscowMap : preloadAngelValleyMap);
+      : import('../components/three/track/glbMapPreload').then(({ preloadAngelValleyMap }) => preloadAngelValleyMap);
     void preload.then((runPreload) => {
       if (!cancelled) runPreload();
     })
